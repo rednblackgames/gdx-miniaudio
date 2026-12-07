@@ -1604,6 +1604,44 @@ public class MiniAudio implements Disposable {
     */
 
     /**
+     * Duplicates an existing {@link MASound} into a new {@link MASound} object and upload sound data into memory.
+     *
+     * @param existingSound sound to clone
+     * @return {@link MASound} object.
+     */
+    public MASound cloneSound(MASound existingSound) {
+        return cloneSound(existingSound, (short) 0, null);
+    }
+
+    /**
+     * Duplicates an existing {@link MASound} into a new {@link MASound} object and upload sound data into memory.
+     *
+     * {@link MASound.Flags} are useful to customize sound loading and managing
+     *
+     * @param existingSound sound to clone
+     * @param flags flags for audio loading
+     * @param group where sound should be attached, can be null
+     * @return {@link MASound} object.
+     */
+    public MASound cloneSound(MASound existingSound, short flags, MAGroup group) {
+        return new MASound(jniCloneSound(existingSound.address, flags, group == null ? -1 : group.address), this);
+    }
+
+    private native long jniCloneSound(long existingSound, short flags, long group); /*
+        ma_sound_group* pGroup = group == -1 ? NULL : (ma_sound_group*) group;
+        ma_sound* sound = (ma_sound*) ma_malloc(sizeof(ma_sound), NULL);
+        ma_result result = ma_sound_init_copy(&engine, (ma_sound*)existingSound, flags, pGroup, sound);
+
+        if (result != MA_SUCCESS) {
+            ma_free(sound, NULL);
+            return (jlong) result;
+        }
+
+        ma_sound_set_end_callback(sound, sound_end_callback, NULL);
+        return (jlong) sound;
+    */
+
+    /**
      * Desktop only: files that are not on disk are looked up in the classpath, so assets packed inside
      * jar archives are read by the native engine without being extracted.
      * Results are cached, so only the first load of each file does the lookup.
