@@ -274,6 +274,16 @@ public class MASound extends MANode implements Pool.Poolable {
     }
 
     /**
+     * Set where the sound should loop
+     *
+     * @param loopStart start of the loop, in PCM frames
+     * @param loopEnd end of the loop, in PCM frames
+     */
+    public void setLoopInPCMFrames(long loopStart, long loopEnd) {
+        miniAudio.setLoopInPCMFrames(address, loopStart, loopEnd);
+    }
+
+    /**
      * Set current audio playing position in seconds.
      *
      * @param seconds to seek the audio track

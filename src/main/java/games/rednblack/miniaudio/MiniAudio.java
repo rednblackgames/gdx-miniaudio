@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.ObjectMap;
 import com.badlogic.gdx.jnigen.loader.SharedLibraryLoader;
 import games.rednblack.miniaudio.config.MAContextConfiguration;
 import games.rednblack.miniaudio.config.MAEngineConfiguration;
+import games.rednblack.miniaudio.config.MASoundConfiguration;
 import games.rednblack.miniaudio.mix.MAVisualizerNode;
 
 import java.io.File;
@@ -1604,7 +1605,111 @@ public class MiniAudio implements Disposable {
     */
 
     /**
+     * Load a new {@link MASound} object and upload sound data into memory.
+     * The loaded {@link MASound} will also follow the configuration in {@link MASoundConfiguration}.
+     * Each {@link MASound} object represents a single instance of the sound.
+     * If you want to play the same sound multiple times at the same time,
+     * you need to initialize a separate {@link MASound} object.
+     *
+     * @param fileName path of the file relative to assets folder
+     * @param config object containing other configuration options, such as flags.
+     * @return {@link MASound} object.
+     */
+    public MASound createSound(String fileName, MASoundConfiguration config) {
+        return createSound(fileName, config, null);
+    }
+
+    /**
+     * Load a new {@link MASound} object and upload sound data into memory.
+     * The loaded {@link MASound} will also follow the configuration in {@link MASoundConfiguration}.
+     * Each {@link MASound} object represents a single instance of the sound.
+     * If you want to play the same sound multiple times at the same time,
+     * you need to initialize a separate {@link MASound} object.
+     *
+     * @param fileName path of the file relative to assets folder
+     * @param config object containing other configuration options, such as flags.
+     * @param group where sound should be attached, can be null
+     * @return {@link MASound} object.
+     */
+    public MASound createSound(String fileName, MASoundConfiguration config, MAGroup group) {
+        return createSound(fileName, config, group, false);
+    }
+
+    /**
+     * Load a new {@link MASound} object and upload sound data into memory.
+     * The loaded {@link MASound} will also follow the configuration in {@link MASoundConfiguration}.
+     * Each {@link MASound} object represents a single instance of the sound.
+     * If you want to play the same sound multiple times at the same time,
+     * you need to initialize a separate {@link MASound} object.
+     *
+     * @param fileName path of the file relative to assets folder
+     * @param config object containing other configuration options, such as flags.
+     * @param group where sound should be attached, can be null
+     * @param external true if file needs to be read outside the `assets` directory (only for Android and iOS)
+     * @return {@link MASound} object.
+     */
+    public MASound createSound(String fileName, MASoundConfiguration config, MAGroup group, boolean external){
+        if (external && Gdx.app.getType() == Application.ApplicationType.Android)
+            fileName = MA_ANDROID_STORAGE_EXTERNAL_PREFIX + fileName;
+        fileName = resolveDesktopPath(fileName, external);
+        long address = jniCreateSound(fileName, group == null ? -1 : group.address, external,
+                config.flags,
+                config.volumeSmoothTimeInPCMFrames,
+                config.initialSeekPointInPCMFrames,
+                config.rangeBegInPCMFrames,
+                config.rangeEndInPCMFrames,
+                config.loopPointBegInPCMFrames,
+                config.loopPointEndInPCMFrames);
+        return new MASound(address, this);
+    }
+
+    private native long jniCreateSound(String fileName, long group, boolean external,
+                                       short flags,
+                                       short volumeSmoothTimeInPCMFrames,
+                                       long initialSeekPointInPCMFrames,
+                                       long rangeBegInPCMFrames,
+                                       long rangeEndInPCMFrames,
+                                       long loopPointBegInPCMFrames,
+                                       long loopPointEndInPCMFrames
+                                       ); /*
+        ma_sound_group* pGroup = group == -1 ? NULL : (ma_sound_group*) group;
+        ma_sound* sound = (ma_sound*) ma_malloc(sizeof(ma_sound), NULL);
+        ma_sound_config soundConfig = ma_sound_group_config_init();
+        soundConfig.pInitialAttachment = pGroup;
+        soundConfig.pDoneFence = NULL;
+        soundConfig.flags = flags;
+        soundConfig.volumeSmoothTimeInPCMFrames = volumeSmoothTimeInPCMFrames;
+        soundConfig.initialSeekPointInPCMFrames = initialSeekPointInPCMFrames;
+        soundConfig.rangeBegInPCMFrames = rangeBegInPCMFrames;
+        soundConfig.rangeEndInPCMFrames = rangeEndInPCMFrames;
+        soundConfig.loopPointBegInPCMFrames = loopPointBegInPCMFrames;
+        soundConfig.loopPointEndInPCMFrames = loopPointEndInPCMFrames;
+
+        #if defined(MA_APPLE_MOBILE)
+            std::string cppStr = getBundlePath(fileName);
+            char* cFileName = const_cast<char*>(cppStr.c_str());
+            soundConfig.pFilePath = external ? fileName : cFileName;
+        #elif defined(MA_WIN32)
+            const jchar* pFileNameW = env->GetStringChars(obj_fileName, NULL);
+            soundConfig.pFilePathW = (const wchar_t*)pFileNameW;
+            env->ReleaseStringChars(obj_fileName, pFileNameW);
+        #else
+            soundConfig.pFilePath = fileName;
+        #endif
+        ma_result result = ma_sound_init_ex(&engine, &soundConfig, sound);
+
+        if (result != MA_SUCCESS) {
+            ma_free(sound, NULL);
+            return (jlong) result;
+        }
+
+        ma_sound_set_end_callback(sound, sound_end_callback, NULL);
+        return (jlong) sound;
+    */
+
+    /**
      * Duplicates an existing {@link MASound} into a new {@link MASound} object and upload sound data into memory.
+     * Warning! The duplicated sound does not inherit any configuration of the original, if it has one!
      *
      * @param existingSound sound to clone
      * @return {@link MASound} object.
@@ -1615,6 +1720,7 @@ public class MiniAudio implements Disposable {
 
     /**
      * Duplicates an existing {@link MASound} into a new {@link MASound} object and upload sound data into memory.
+     * Warning! The duplicated sound does not inherit any configuration of the original, if it has one!
      *
      * {@link MASound.Flags} are useful to customize sound loading and managing
      *
@@ -1628,6 +1734,7 @@ public class MiniAudio implements Disposable {
     }
 
     private native long jniCloneSound(long existingSound, short flags, long group); /*
+
         ma_sound_group* pGroup = group == -1 ? NULL : (ma_sound_group*) group;
         ma_sound* sound = (ma_sound*) ma_malloc(sizeof(ma_sound), NULL);
         ma_result result = ma_sound_init_copy(&engine, (ma_sound*)existingSound, flags, pGroup, sound);
@@ -1897,6 +2004,22 @@ public class MiniAudio implements Disposable {
     private native boolean jniIsSoundLooping(long soundAddress);/*
         ma_sound* sound = (ma_sound*) soundAddress;
         return (jboolean) ma_sound_is_looping(sound);
+    */
+
+    /**
+     * Set where the sound should loop
+     *
+     * @param soundAddress native address to sound object
+     * @param loopStart start of the loop, in PCM frames
+     * @param loopEnd end of the loop, in PCM frames
+     */
+    public void setLoopInPCMFrames(long soundAddress, long loopStart, long loopEnd) {
+        jniSetLoopInPCMFrames(soundAddress, loopStart, loopEnd);
+    }
+
+    private native void jniSetLoopInPCMFrames(long soundAddress, long loopStart, long loopEnd);/*
+        ma_sound* sound = (ma_sound*) soundAddress;
+        ma_data_source_set_loop_point_in_pcm_frames(sound->pDataSource, loopStart, loopEnd);
     */
 
     /**
