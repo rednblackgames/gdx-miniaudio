@@ -2009,17 +2009,17 @@ public class MiniAudio implements Disposable {
     /**
      * Set where the sound should loop
      *
-     * @param soundAddress native address to sound object
+     * @param datasourceAddress native address to sound object
      * @param loopStart start of the loop, in PCM frames
      * @param loopEnd end of the loop, in PCM frames
      */
-    public void setLoopInPCMFrames(long soundAddress, long loopStart, long loopEnd) {
-        jniSetLoopInPCMFrames(soundAddress, loopStart, loopEnd);
+    public void setLoopInPCMFrames(long datasourceAddress, long loopStart, long loopEnd) {
+        jniSetLoopInPCMFrames(datasourceAddress, loopStart, loopEnd);
     }
 
-    private native void jniSetLoopInPCMFrames(long soundAddress, long loopStart, long loopEnd);/*
-        ma_sound* sound = (ma_sound*) soundAddress;
-        ma_data_source_set_loop_point_in_pcm_frames(sound->pDataSource, loopStart, loopEnd);
+    private native void jniSetLoopInPCMFrames(long datasourceAddress, long loopStart, long loopEnd);/*
+        ma_data_source* datasource = (ma_data_source*) datasourceAddress;
+        ma_data_source_set_loop_point_in_pcm_frames(datasource, loopStart, loopEnd);
     */
 
     /**

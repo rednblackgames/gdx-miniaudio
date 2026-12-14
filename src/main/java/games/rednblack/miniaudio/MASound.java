@@ -280,7 +280,7 @@ public class MASound extends MANode implements Pool.Poolable {
      * @param loopEnd end of the loop, in PCM frames
      */
     public void setLoopInPCMFrames(long loopStart, long loopEnd) {
-        miniAudio.setLoopInPCMFrames(address, loopStart, loopEnd);
+        miniAudio.setLoopInPCMFrames(dataSource.address, loopStart, loopEnd);
     }
 
     /**
